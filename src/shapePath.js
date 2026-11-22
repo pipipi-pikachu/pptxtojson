@@ -2829,23 +2829,13 @@ export function getShapePath(shapType, w, h, node) {
       break
     case 'leftArrow':
       {
-        const shapAdjst_ary = getTextByPathList(node, ['p:spPr', 'a:prstGeom', 'a:avLst', 'a:gd'])
-        let sAdj1_val = 0.25
-        let sAdj2_val = 0.5
-        if (shapAdjst_ary) {
-          const max_sAdj2_const = w / h
-          for (const adj of shapAdjst_ary) {
-            const sAdj_name = getTextByPathList(adj, ['attrs', 'name'])
-            if (sAdj_name === 'adj1') {
-              sAdj1_val = 0.5 - (parseInt(getTextByPathList(adj, ['attrs', 'fmla']).substring(4)) / 200000)
-            } 
-            else if (sAdj_name === 'adj2') {
-              const sAdj2_val2 = parseInt(getTextByPathList(adj, ['attrs', 'fmla']).substring(4)) / 100000
-              sAdj2_val = sAdj2_val2 / max_sAdj2_const
-            }
-          }
-        }
-        pathData = `M 0 ${h / 2} L ${sAdj2_val * w} ${h} L ${sAdj2_val * w} ${(1 - sAdj1_val) * h} L ${w} ${(1 - sAdj1_val) * h} L ${w} ${sAdj1_val * h} L ${sAdj2_val * w} ${sAdj1_val * h} L ${sAdj2_val * w} 0 Z`
+        const adjustments = getPresetAdjustments(node)
+        const ss = Math.min(w, h)
+        const halfShaftHeight = h * pinAdjustment(adjustments.adj1, 50000, 100000) / 200000
+        const headLength = ss > 0 ? ss * pinAdjustment(adjustments.adj2, 50000, 100000 * w / ss) / 100000 : 0
+        const top = h / 2 - halfShaftHeight
+        const bottom = h / 2 + halfShaftHeight
+        pathData = `M 0 ${h / 2} L ${headLength} ${h} L ${headLength} ${bottom} L ${w} ${bottom} L ${w} ${top} L ${headLength} ${top} L ${headLength} 0 Z`
       }
       break
     case 'downArrow':
