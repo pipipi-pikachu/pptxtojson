@@ -28,24 +28,30 @@ export function getBorder(node, elType, warpObj) {
   let lineNode = getTextByPathList(node, ['p:spPr', 'a:ln'])
   const lnRefNode = getTextByPathList(node, ['p:style', 'a:lnRef'])
   const phClr = getSolidFill(lnRefNode, undefined, undefined, warpObj)
-  if (!lineNode && lnRefNode) {
+  let themeLine
+  if (lnRefNode) {
     const lnIdx = Number(getTextByPathList(lnRefNode, ['attrs', 'idx']))
     const lines = getTextByPathList(warpObj['themeContent'], ['a:theme', 'a:themeElements', 'a:fmtScheme', 'a:lnStyleLst', 'a:ln'])
-    if (lnIdx === 0) lineNode = { 'a:noFill': {} }
-    else if (lines) lineNode = Array.isArray(lines) ? lines[lnIdx - 1] : lnIdx === 1 ? lines : undefined
+    if (lnIdx === 0) themeLine = { 'a:noFill': {} }
+    else if (lines) themeLine = Array.isArray(lines) ? lines[lnIdx - 1] : lnIdx === 1 ? lines : undefined
   }
-  if (!lineNode) lineNode = node
+  if (!lineNode) lineNode = themeLine || node
 
-  const isNoFill = getTextByPathList(lineNode, ['a:noFill'])
-
-  let borderWidth = isNoFill ? 0 : (parseInt(getTextByPathList(lineNode, ['attrs', 'w'])) / 12700)
+  // Fill is one inherited choice; a local cap or width does not override it.
+  const paintKeys = ['a:noFill', 'a:solidFill', 'a:gradFill', 'a:pattFill']
+  const hasLocalPaint = paintKeys.some(key => getTextByPathList(lineNode, [key]) !== undefined)
+  const paintNode = hasLocalPaint ? lineNode : themeLine || lineNode
+  const isNoFill = getTextByPathList(paintNode, ['a:noFill'])
+  const localWidth = getTextByPathList(lineNode, ['attrs', 'w'])
+  const themeWidth = getTextByPathList(themeLine, ['attrs', 'w'])
+  // A local outline can override the paint while inheriting its theme width.
+  let borderWidth = isNoFill ? 0 : parseInt(localWidth ?? themeWidth) / 12700
   if (isNaN(borderWidth)) {
-    if (lineNode) borderWidth = 0
-    else if (elType !== 'obj') borderWidth = 0
-    else borderWidth = 1
+    const hasPaint = ['a:solidFill', 'a:gradFill', 'a:pattFill'].some(key => getTextByPathList(paintNode, [key]))
+    borderWidth = hasPaint ? 0.75 : 0
   }
 
-  const solidFill = getTextByPathList(lineNode, ['a:solidFill'])
+  const solidFill = getTextByPathList(paintNode, ['a:solidFill'])
   let borderColor = getSolidFill(solidFill, undefined, phClr, warpObj)
 
   if (!borderColor) {

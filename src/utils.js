@@ -1,3 +1,8 @@
+export function isOoxmlTrue(value) {
+  return value === true || value === 1 ||
+    (typeof value === 'string' && (value.trim() === '1' || value.trim() === 'true'))
+}
+
 export function base64ArrayBuffer(arrayBuffer) {
   const encodings = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
   const bytes = new Uint8Array(arrayBuffer)

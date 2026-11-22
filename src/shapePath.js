@@ -86,51 +86,40 @@ function shapeArc(cX, cY, rX, rY, stAng, endAng, isClose) {
   return dData
 }
 
-function shapeSnipRoundRect(w, h, adj1, adj2, shapeType, adjType) {
-  let adjA, adjB, adjC, adjD
-
-  switch (adjType) {
-    case 'cornr1':
-      adjA = 0
-      adjB = 0
-      adjC = 0
-      adjD = adj1
-      break
-    case 'cornr2':
-      adjA = adj1
-      adjB = adj2
-      adjC = adj2
-      adjD = adj1
-      break
-    case 'cornrAll':
-      adjA = adj1
-      adjB = adj1
-      adjC = adj1
-      adjD = adj1
-      break
-    case 'diag':
-      adjA = adj1
-      adjB = adj2
-      adjC = adj1
-      adjD = adj2
-      break
-    case 'cornrTL':
-      adjA = adj1
-      adjB = 0
-      adjC = 0
-      adjD = 0
-      break
-    default:
-      adjA = adjB = adjC = adjD = 0
+function getPresetAdjustments(node) {
+  const guides = getTextByPathList(node, ['p:spPr', 'a:prstGeom', 'a:avLst', 'a:gd'])
+  const adjustments = Object.create(null)
+  for (const guide of Array.isArray(guides) ? guides : guides ? [guides] : []) {
+    const name = getTextByPathList(guide, ['attrs', 'name'])
+    const formula = getTextByPathList(guide, ['attrs', 'fmla'])
+    const match = typeof formula === 'string' && /^val\s+([+-]?\d+)\s*$/.exec(formula)
+    if (name && match && Number.isFinite(Number(match[1]))) adjustments[name] = Number(match[1])
   }
+  return adjustments
+}
 
-  if (shapeType === 'round') {
-    return `M0,${h / 2 + (1 - adjB) * (h / 2)} Q0,${h} ${adjB * (w / 2)},${h} L${w / 2 + (1 - adjC) * (w / 2)},${h} Q${w},${h} ${w},${h / 2 + (h / 2) * (1 - adjC)} L${w},${(h / 2) * adjD} Q${w},0 ${w / 2 + (w / 2) * (1 - adjD)},0 L${(w / 2) * adjA},0 Q0,0 0,${(h / 2) * (adjA)} z`
-  } 
-  else if (shapeType === 'snip') {
-    return `M0,${adjA * (h / 2)} L0,${h / 2 + (h / 2) * (1 - adjB)} L${adjB * (w / 2)},${h} L${w / 2 + (w / 2) * (1 - adjC)},${h} L${w},${h / 2 + (h / 2) * (1 - adjC)} L${w},${adjD * (h / 2)} L${w / 2 + (w / 2) * (1 - adjD)},0 L${(w / 2) * adjA},0 z`
+function pinAdjustment(value, fallback, maximum = 50000) {
+  return Math.max(0, Math.min(Number.isFinite(value) ? value : fallback, maximum))
+}
+
+function shapeSnipRoundRect(w, h, corners, rounded) {
+  // Corner order: top-left, top-right, bottom-right, bottom-left.
+  const [tl, tr, br, bl] = corners
+  let path = `M ${tl} 0 L ${w - tr} 0`
+  const corner = (index, x, y) => {
+    const radius = corners[index]
+    path += rounded[index] && radius > 0
+      ? ` A ${radius} ${radius} 0 0 1 ${x} ${y}`
+      : ` L ${x} ${y}`
   }
-  return ''
+  corner(1, w, tr)
+  path += ` L ${w} ${h - br}`
+  corner(2, w - br, h)
+  path += ` L ${bl} ${h}`
+  corner(3, 0, h - bl)
+  path += ` L 0 ${tl}`
+  corner(0, tl, 0)
+  return path + ' Z'
 }
 
 export function getShapePath(shapType, w, h, node) {
@@ -565,107 +554,64 @@ export function getShapePath(shapType, w, h, node) {
     case 'snip1Rect':
     case 'snip2DiagRect':
     case 'snip2SameRect':
-    case 'flowChartAlternateProcess':
-    case 'flowChartPunchedCard':
-      {
-        const shapAdjst_ary = getTextByPathList(node, ['p:spPr', 'a:prstGeom', 'a:avLst', 'a:gd'])
-        let sAdj1_val, sAdj2_val
-        let shpTyp, adjTyp
-
-        if (shapAdjst_ary && Array.isArray(shapAdjst_ary)) {
-          for (const adj of shapAdjst_ary) {
-            const sAdj_name = getTextByPathList(adj, ['attrs', 'name'])
-            if (sAdj_name === 'adj1') {
-              const sAdj1 = getTextByPathList(adj, ['attrs', 'fmla'])
-              sAdj1_val = parseInt(sAdj1.substring(4)) / 50000
-            } 
-            else if (sAdj_name === 'adj2') {
-              const sAdj2 = getTextByPathList(adj, ['attrs', 'fmla'])
-              sAdj2_val = parseInt(sAdj2.substring(4)) / 50000
-            }
-          }
-        } 
-        else if (shapAdjst_ary) {
-          const sAdj = getTextByPathList(shapAdjst_ary, ['attrs', 'fmla'])
-          sAdj1_val = parseInt(sAdj.substring(4)) / 50000
-          sAdj2_val = 0
-        }
-
-        switch (shapType) {
-          case 'roundRect':
-          case 'flowChartAlternateProcess':
-            shpTyp = 'round'
-            adjTyp = 'cornrAll'
-            if (sAdj1_val === undefined) sAdj1_val = 0.33334
-            sAdj2_val = 0
-            break
-          case 'round1Rect':
-            shpTyp = 'round'
-            adjTyp = 'cornr1'
-            if (sAdj1_val === undefined) sAdj1_val = 0.33334
-            sAdj2_val = 0
-            break
-          case 'round2DiagRect':
-            shpTyp = 'round'
-            adjTyp = 'diag'
-            if (sAdj1_val === undefined) sAdj1_val = 0.33334
-            if (sAdj2_val === undefined) sAdj2_val = 0
-            break
-          case 'round2SameRect':
-            shpTyp = 'round'
-            adjTyp = 'cornr2'
-            if (sAdj1_val === undefined) sAdj1_val = 0.33334
-            if (sAdj2_val === undefined) sAdj2_val = 0
-            break
-          case 'snip1Rect':
-            shpTyp = 'snip'
-            adjTyp = 'cornr1'
-            if (sAdj1_val === undefined) sAdj1_val = 0.33334
-            sAdj2_val = 0
-            break
-          case 'flowChartPunchedCard':
-            shpTyp = 'snip'
-            adjTyp = 'cornrTL'
-            if (sAdj1_val === undefined) sAdj1_val = 0.33334
-            sAdj2_val = 0
-            break
-          case 'snip2DiagRect':
-            shpTyp = 'snip'
-            adjTyp = 'diag'
-            if (sAdj1_val === undefined) sAdj1_val = 0
-            if (sAdj2_val === undefined) sAdj2_val = 0.33334
-            break
-          case 'snip2SameRect':
-            shpTyp = 'snip'
-            adjTyp = 'cornr2'
-            if (sAdj1_val === undefined) sAdj1_val = 0.33334
-            if (sAdj2_val === undefined) sAdj2_val = 0
-            break
-          default:
-        }
-        pathData = shapeSnipRoundRect(w, h, sAdj1_val, sAdj2_val, shpTyp, adjTyp)
-      }
-      break
     case 'snipRoundRect':
       {
-        const shapAdjst_ary = getTextByPathList(node, ['p:spPr', 'a:prstGeom', 'a:avLst', 'a:gd'])
-        let sAdj1_val = 0.33334
-        let sAdj2_val = 0.33334
-        if (shapAdjst_ary) {
-          for (const adj of shapAdjst_ary) {
-            const sAdj_name = getTextByPathList(adj, ['attrs', 'name'])
-            if (sAdj_name === 'adj1') {
-              const sAdj1 = getTextByPathList(adj, ['attrs', 'fmla'])
-              sAdj1_val = parseInt(sAdj1.substring(4)) / 50000
-            } 
-            else if (sAdj_name === 'adj2') {
-              const sAdj2 = getTextByPathList(adj, ['attrs', 'fmla'])
-              sAdj2_val = parseInt(sAdj2.substring(4)) / 50000
-            }
+        const adjustments = getPresetAdjustments(node)
+        const ss = Math.min(w, h)
+        const distance = (name, fallback) => ss * pinAdjustment(adjustments[name], fallback) / 100000
+        let corners
+        const rounded = [false, false, false, false]
+        switch (shapType) {
+          case 'roundRect':
+          {
+            const radius = distance('adj', 16667)
+            corners = [radius, radius, radius, radius]
+            rounded.fill(true)
+            break
           }
+          case 'round1Rect':
+            corners = [0, distance('adj', 16667), 0, 0]
+            rounded[1] = true
+            break
+          case 'round2SameRect':
+          case 'snip2SameRect':
+          {
+            const top = distance('adj1', 16667)
+            const bottom = distance('adj2', 0)
+            corners = [top, top, bottom, bottom]
+            if (shapType === 'round2SameRect') rounded.fill(true)
+            break
+          }
+          case 'round2DiagRect':
+          case 'snip2DiagRect':
+          {
+            const first = distance('adj1', shapType === 'snip2DiagRect' ? 0 : 16667)
+            const second = distance('adj2', shapType === 'snip2DiagRect' ? 16667 : 0)
+            corners = [first, second, first, second]
+            if (shapType === 'round2DiagRect') rounded.fill(true)
+            break
+          }
+          case 'snip1Rect':
+            corners = [0, distance('adj', 16667), 0, 0]
+            break
+          case 'snipRoundRect':
+            corners = [distance('adj1', 16667), distance('adj2', 16667), 0, 0]
+            rounded[0] = true
+            break
+          default:
+            corners = [0, 0, 0, 0]
         }
-        pathData = `M0,${h} L${w},${h} L${w},${(h / 2) * sAdj2_val} L${w / 2 + (w / 2) * (1 - sAdj2_val)},0 L${(w / 2) * sAdj1_val},0 Q0,0 0,${(h / 2) * sAdj1_val} z`
+        pathData = shapeSnipRoundRect(w, h, corners, rounded)
       }
+      break
+    case 'flowChartAlternateProcess':
+      {
+        const radius = Math.min(w, h) / 6
+        pathData = shapeSnipRoundRect(w, h, [radius, radius, radius, radius], [true, true, true, true])
+      }
+      break
+    case 'flowChartPunchedCard':
+      pathData = `M 0 ${h / 5} L ${w / 5} 0 L ${w} 0 L ${w} ${h} L 0 ${h} Z`
       break
     case 'bentConnector2':
       pathData = `M ${w} 0 L ${w} ${h} L 0 ${h}`
@@ -708,55 +654,29 @@ export function getShapePath(shapType, w, h, node) {
       }
       break
     case 'trapezoid':
-    case 'flowChartManualOperation':
-    case 'flowChartManualInput':
       {
-        const shapAdjst = getTextByPathList(node, ['p:spPr', 'a:prstGeom', 'a:avLst', 'a:gd', 'attrs', 'fmla'])
-        let adjst_val = 0.2
-        const max_adj_const = 0.7407
-        if (shapAdjst) {
-          const adjst = parseInt(shapAdjst.substring(4)) * RATIO_EMUs_Points
-          adjst_val = (adjst * 0.5) / max_adj_const
-        }
-
-        let p1x = w * adjst_val,
-          p1y = 0
-        let p2x = 0,
-          p2y = h
-        let p3x = w,
-          p3y = h
-        let p4x = (1 - adjst_val) * w,
-          p4y = 0
-
-        if (shapType === 'flowChartManualInput') {
-          adjst_val = 0
-          p1y = h / 5
-          p1x = w * adjst_val
-          p4x = (1 - adjst_val) * w
-        }
-
-        if (shapType === 'flowChartManualOperation') {
-          [p1x, p1y] = [w - p1x, h - p1y]
-          ;[p2x, p2y] = [w - p2x, h - p2y]
-          ;[p3x, p3y] = [w - p3x, h - p3y]
-          ;[p4x, p4y] = [w - p4x, h - p4y]
-        }
-
-        pathData = `M ${p1x} ${p1y} L ${p2x} ${p2y} L ${p3x} ${p3y} L ${p4x} ${p4y} Z`
+        const adjustments = getPresetAdjustments(node)
+        const ss = Math.min(w, h)
+        const inset = ss > 0 ? ss * pinAdjustment(adjustments.adj, 25000, 50000 * w / ss) / 100000 : 0
+        pathData = `M ${inset} 0 L 0 ${h} L ${w} ${h} L ${w - inset} 0 Z`
       }
       break
+    case 'flowChartManualOperation':
+      pathData = `M 0 0 L ${w} 0 L ${w * 4 / 5} ${h} L ${w / 5} ${h} Z`
+      break
+    case 'flowChartManualInput':
+      pathData = `M 0 ${h / 5} L ${w} 0 L ${w} ${h} L 0 ${h} Z`
+      break
     case 'parallelogram':
-    case 'flowChartInputOutput':
       {
-        const shapAdjst = getTextByPathList(node, ['p:spPr', 'a:prstGeom', 'a:avLst', 'a:gd', 'attrs', 'fmla'])
-        let adjst_val = 0.25
-        if (shapAdjst) {
-          const max_adj_const = w > h ? w / h : h / w
-          const adjst = parseInt(shapAdjst.substring(4)) / 100000
-          adjst_val = adjst / max_adj_const
-        }
-        pathData = `M ${adjst_val * w} 0 L 0 ${h} L ${(1 - adjst_val) * w} ${h} L ${w} 0 Z`
+        const adjustments = getPresetAdjustments(node)
+        const ss = Math.min(w, h)
+        const offset = ss > 0 ? ss * pinAdjustment(adjustments.adj, 25000, 100000 * w / ss) / 100000 : 0
+        pathData = `M ${offset} 0 L 0 ${h} L ${w - offset} ${h} L ${w} 0 Z`
       }
+      break
+    case 'flowChartInputOutput':
+      pathData = `M ${w / 5} 0 L ${w} 0 L ${w * 4 / 5} ${h} L 0 ${h} Z`
       break
     case 'pentagon':
       pathData = `M ${0.5 * w} 0 L 0 ${0.375 * h} L ${0.15 * w} ${h} L ${0.85 * w} ${h} L ${w} ${0.375 * h} Z`
@@ -2897,23 +2817,14 @@ export function getShapePath(shapType, w, h, node) {
       break
     case 'rightArrow':
       {
-        const shapAdjst_ary = getTextByPathList(node, ['p:spPr', 'a:prstGeom', 'a:avLst', 'a:gd'])
-        let sAdj1_val = 0.25
-        let sAdj2_val = 0.5
-        if (shapAdjst_ary) {
-          const max_sAdj2_const = w / h
-          for (const adj of shapAdjst_ary) {
-            const sAdj_name = getTextByPathList(adj, ['attrs', 'name'])
-            if (sAdj_name === 'adj1') {
-              sAdj1_val = 0.5 - (parseInt(getTextByPathList(adj, ['attrs', 'fmla']).substring(4)) / 200000)
-            } 
-            else if (sAdj_name === 'adj2') {
-              const sAdj2_val2 = parseInt(getTextByPathList(adj, ['attrs', 'fmla']).substring(4)) / 100000
-              sAdj2_val = 1 - (sAdj2_val2 / max_sAdj2_const)
-            }
-          }
-        }
-        pathData = `M ${w} ${h / 2} L ${sAdj2_val * w} 0 L ${sAdj2_val * w} ${sAdj1_val * h} L 0 ${sAdj1_val * h} L 0 ${(1 - sAdj1_val) * h} L ${sAdj2_val * w} ${(1 - sAdj1_val) * h} L ${sAdj2_val * w} ${h} Z`
+        const adjustments = getPresetAdjustments(node)
+        const ss = Math.min(w, h)
+        const halfShaftHeight = h * pinAdjustment(adjustments.adj1, 50000, 100000) / 200000
+        const headLength = ss > 0 ? ss * pinAdjustment(adjustments.adj2, 50000, 100000 * w / ss) / 100000 : 0
+        const shoulder = w - headLength
+        const top = h / 2 - halfShaftHeight
+        const bottom = h / 2 + halfShaftHeight
+        pathData = `M ${w} ${h / 2} L ${shoulder} 0 L ${shoulder} ${top} L 0 ${top} L 0 ${bottom} L ${shoulder} ${bottom} L ${shoulder} ${h} Z`
       }
       break
     case 'leftArrow':

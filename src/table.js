@@ -1,5 +1,5 @@
 import { getShapeFill, getSolidFill } from './fill'
-import { getTextByPathList } from './utils'
+import { getTextByPathList, isOoxmlTrue } from './utils'
 import { getBorder } from './border'
 
 function getTableTextColor(tcTxStyle, warpObj) {
@@ -121,8 +121,8 @@ export async function getTableCellParams(tcNode, thisTblStyle, cellSource, warpO
     vAlign: (anchor === 'ctr') ? 'mid' : ((anchor === 'b') ? 'down' : 'up'),
     rowSpan: rowSpan ? +rowSpan : undefined,
     colSpan: colSpan ? +colSpan : undefined,
-    vMerge: vMerge ? +vMerge : undefined,
-    hMerge: hMerge ? +hMerge : undefined,
+    vMerge: vMerge !== undefined ? Number(isOoxmlTrue(vMerge)) : undefined,
+    hMerge: hMerge !== undefined ? Number(isOoxmlTrue(hMerge)) : undefined,
   }
 }
 
