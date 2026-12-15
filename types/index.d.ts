@@ -176,6 +176,7 @@ export interface Image {
 
 export interface TableCell {
   text: string
+  margins?: Partial<TextInset>
   rowSpan?: number
   colSpan?: number
   vMerge?: number

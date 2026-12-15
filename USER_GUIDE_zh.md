@@ -556,6 +556,7 @@ function getFontScale(element) {
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `text` | `string` | 单元格 HTML 富文本，不是纯文本 |
+| `margins` | `{ l?, t?, r?, b? }`，可选 | 单元格显式内边距，单位 pt；未指定的边不输出，显式 `0` 保留 |
 | `rowSpan`、`colSpan` | `number`，可选 | 主格跨行/列数量，缺省按 1 |
 | `hMerge`、`vMerge` | `number`，可选 | 横向/纵向合并续接标记，通常为 1；不是主格跨度 |
 | `fillColor` | `string`，可选 | 单元格底色；显式无填充最终省略该字段 |

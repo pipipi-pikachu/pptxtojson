@@ -1,6 +1,18 @@
 import { getShapeFill, getSolidFill } from './fill'
-import { getTextByPathList, isOoxmlTrue } from './utils'
+import { getTextByPathList, isOoxmlTrue, numberToFixed } from './utils'
+import { RATIO_EMUs_Points } from './constants'
 import { getBorder } from './border'
+
+function getCellMargins(attrs = {}) {
+  const margins = {}
+  for (const side of ['l', 't', 'r', 'b']) {
+    const raw = attrs['mar' + side.toUpperCase()]
+    if (raw === undefined || raw === null || raw === '') continue
+    const emu = Number(raw)
+    if (Number.isFinite(emu) && emu >= 0) margins[side] = numberToFixed(emu * RATIO_EMUs_Points)
+  }
+  return Object.keys(margins).length ? margins : undefined
+}
 
 function getTableTextColor(tcTxStyle, warpObj) {
   if (!tcTxStyle) return undefined
@@ -118,6 +130,7 @@ export async function getTableCellParams(tcNode, thisTblStyle, cellSource, warpO
     fontColor,
     fontBold,
     borders,
+    margins: getCellMargins(getCelFill?.attrs),
     vAlign: (anchor === 'ctr') ? 'mid' : ((anchor === 'b') ? 'down' : 'up'),
     rowSpan: rowSpan ? +rowSpan : undefined,
     colSpan: colSpan ? +colSpan : undefined,

@@ -556,6 +556,7 @@ The library does not apply or clamp these effects or convert them into CSS filte
 | Field | Type | Description |
 |---|---|---|
 | `text` | `string` | Cell HTML rich text, not plain text |
+| `margins` | Optional `{ l?, t?, r?, b? }` | Explicit cell margins in pt. Missing sides are omitted; explicit zero is preserved. |
 | `rowSpan`, `colSpan` | Optional `number` | Main-cell span counts; default to 1 |
 | `hMerge`, `vMerge` | Optional `number` | Horizontal/vertical merge-continuation flags, usually 1; not main-cell spans |
 | `fillColor` | Optional `string` | Cell background; explicitly unfilled cells omit this field in the final output |

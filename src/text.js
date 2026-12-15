@@ -107,7 +107,8 @@ export function genTextBody(textBodyNode, spNode, slideLayoutSpNode, slideMaster
     text += `</li></${closed.type}>`
   }
 
-  for (const pNode of pNodes) {
+  for (const paragraph of pNodes) {
+    const pNode = Array.isArray(paragraph['a:pPr']) ? { ...paragraph, 'a:pPr': paragraph['a:pPr'][0] } : paragraph
     const inlineNodes = []
     for (const key of ['a:r', 'a:fld', 'a:br']) {
       const nodes = pNode[key]

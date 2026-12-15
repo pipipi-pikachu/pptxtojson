@@ -1271,6 +1271,7 @@ async function genTable(node, warpObj, source) {
         if (cell.colSpan) td.colSpan = cell.colSpan
         if (cell.vMerge) td.vMerge = cell.vMerge
         if (cell.hMerge) td.hMerge = cell.hMerge
+        if (cell.margins) td.margins = cell.margins
         if (cell.vAlign) td.vAlign = cell.vAlign
         if (cell.fontBold || fontBold) td.fontBold = cell.fontBold || fontBold
         if (cell.fontColor || fontColor) td.fontColor = cell.fontColor || fontColor
@@ -1304,6 +1305,7 @@ async function genTable(node, warpObj, source) {
       if (cell.colSpan) td.colSpan = cell.colSpan
       if (cell.vMerge) td.vMerge = cell.vMerge
       if (cell.hMerge) td.hMerge = cell.hMerge
+      if (cell.margins) td.margins = cell.margins
       if (cell.vAlign) td.vAlign = cell.vAlign
       if (cell.fontBold || fontBold) td.fontBold = cell.fontBold || fontBold
       if (cell.fontColor || fontColor) td.fontColor = cell.fontColor || fontColor
