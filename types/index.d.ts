@@ -153,6 +153,7 @@ export interface Image {
   isFlipH: boolean
   isFlipV: boolean
   order: number
+  opacity?: number
   rect?: {
     t?: number
     b?: number

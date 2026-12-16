@@ -535,7 +535,7 @@ function getFontScale(element) {
 | `brightness` | `number` | 来源亮度有符号偏移除以 100000，0 为中性，不是 CSS brightness 的倍率 |
 | `contrast` | `number` | 来源对比度有符号偏移除以 100000，0 为中性，不是 CSS contrast 的倍率 |
 
-库不负责实际应用、钳制或转换为 CSS 滤镜。独立图片元素没有统一的 `opacity` 输出字段；图片填充透明度位于 `fill.value.opacity`。
+库不负责实际应用这些效果或将其转换为 CSS 滤镜。独立图片通过可选的 `opacity` 数值输出 `a:alphaModFix` 指定的不透明度（0～1，完全不透明时省略）；图片填充的不透明度位于 `fill.value.opacity`。
 
 <a id="tables"></a>
 ## 表格

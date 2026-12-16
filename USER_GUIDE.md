@@ -535,7 +535,7 @@ Prefer `pathViewBox` when mapping a path to the element's width and height. Do n
 | `brightness` | `number` | Signed source brightness offset divided by 100000; 0 is neutral, not a CSS brightness multiplier |
 | `contrast` | `number` | Signed source contrast offset divided by 100000; 0 is neutral, not a CSS contrast multiplier |
 
-The library does not apply or clamp these effects or convert them into CSS filters. Standalone Image elements do not have a general `opacity` field; image-fill opacity is at `fill.value.opacity`.
+The library does not apply these effects or convert them into CSS filters. A standalone image can have an optional numeric `opacity` from `a:alphaModFix` (0–1; omitted when fully opaque). Image-fill opacity is at `fill.value.opacity`.
 
 <a id="tables"></a>
 ## Tables

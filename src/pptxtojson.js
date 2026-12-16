@@ -1,7 +1,7 @@
 import JSZip from 'jszip'
 import { readXmlFile } from './readXmlFile'
 import { getBorder, getShapeBorder } from './border'
-import { getSlideBackgroundFill, getShapeFill, getSolidFill, getPicFill, getPicFilters, getImageData, getVideoData, getAudioData } from './fill'
+import { getSlideBackgroundFill, getShapeFill, getSolidFill, getPicFill, getPicFillOpacity, getPicFilters, getImageData, getVideoData, getAudioData } from './fill'
 import { getChartInfo } from './chart'
 import { getVerticalAlign, getTextAutoFit, getTextDirection } from './paragraph'
 import { getTextInsets } from './textInsets'
@@ -1082,6 +1082,7 @@ async function processPicNode(node, warpObj, source) {
   const { borderColor, borderWidth, borderType, strokeDasharray } = getBorder(node, undefined, warpObj)
 
   const filters = getPicFilters(node['p:blipFill'])
+  const opacity = getPicFillOpacity(node['p:blipFill'])
 
   const imageDataJson = {
     type: 'image',
@@ -1105,6 +1106,7 @@ async function processPicNode(node, warpObj, source) {
   }
 
   if (filters) imageDataJson.filters = filters
+  if (opacity >= 0 && opacity < 1) imageDataJson.opacity = opacity
   if (link) imageDataJson.link = link
 
   return imageDataJson
